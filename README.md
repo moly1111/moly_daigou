@@ -1,8 +1,68 @@
-# Moly 代购网站
+# Smart Warehouse Management & Visualization System (with RFID Integration)
+### スマート倉庫管理・可視化システム（RFIDデータ連携対応）
 
-面向个人的小型代购系统：多规格商品与库存、购物车与订单、收款与发货、聊天、后台管理与仓储可视化。默认 SQLite，支持 Docker 一键运行。
+> **Academic & Portfolio Notice / 大学院出願・研究関係者の皆様へ**
+>
+> - **Author / 開発者**: Keming Xing（幸 科銘 / コウ カメイ）— B.Eng. in Internet of Things Engineering, Guangdong Ocean University (Graduated June 2026)
+> - **Relation to Undergraduate Thesis / 卒業研究との関係**:  
+>   This repository contains the complete implementation of my undergraduate graduation thesis: **"Design and Implementation of Web-based Intelligent Warehouse Management and Visualization System"** (*Webベースのスマート倉庫管理・可視化システムの設計と実装*).  
+>   To evaluate the system under realistic multi-SKU inventory and fulfillment constraints, it was modeled and deployed on an actual small-scale cross-border retail / proxy-purchasing (*daigou*) warehouse workflow (hence the repository name `moly_daigou`).
+> - **Individual Contribution / 担当範囲**: **100% Solo Development（全モジュールを単独で設計・実装）** — including database modeling, Flask backend & authentication, **RFID inbound ingestion REST API (`POST /api/rfid/ingest`) & hardware simulator (`simulate_hardware/`)**, warehouse stock & turnover visualization dashboard, order fulfillment workflow, and Docker deployment.
 
-[中文](README.md) | [English](README.en.md)
+---
+
+## 🇯🇵 日本語概要（指導教員・入試関係者向け）
+
+### 1. 本プロジェクトの概要と目的
+中小規模の倉庫・在庫運用において、手作業による入出庫記録の遅延や在庫不整合を解消することを目的とし、**RFIDによる自動データ取得**と**Webベースの在庫管理・可視化**を一体化したシステムを単独で設計・実装しました。実運用シナリオ（多SKUの小規模越境小売・代購業務）を題材とすることで、実際の在庫変動・注文処理・発送作業を伴う現場データを収集・検証可能な構成としています。
+
+### 2. 主な技術的実装（卒業研究のコア機能）
+- **RFID入庫データ連携API（`blueprints/api_rfid`・`simulate_hardware/`）**：  
+  `POST /api/rfid/ingest`（APIキー認証対応）を設計・実装し、RFIDリーダ／ハードウェア模擬スクリプトからの物品ID・SKU・数量データを受信してリアルタイムに在庫および入出庫履歴を自動更新します。
+- **倉庫在庫・出庫トレンド可視化（管理ダッシュボード）**：  
+  商品・SKUごとの在庫状況を一覧管理し、直近 1日／7日／30日間のアクセス・出荷頻度トップ10をグラフで可視化します。
+- **注文・発送・バックエンド統合設計（`core/`・`blueprints/`・`services/`）**：  
+  Flask + SQLAlchemy + SQLite を基盤に、多SKU在庫連動、部分発送・発送リスト自動集約、タイムアウト注文の自動キャンセル定期ジョブ、権限付きファイルアクセス制御を実装し、Docker Compose による再現可能な環境を構築しました。
+
+### 3. 大学院研究への発展（Research Motivation）
+本システムの実装と運用を通じて、**「在庫や入出庫履歴を記録・可視化するだけでは、倉庫内のロケーション配置や作業動線のボトルネックを自動改善できない」**という課題を実感しました。この経験が、RFID等の現場センシングデータを活用した**スマート倉庫のロケーション配置最適化・作業スケジューリング最適化**を大学院で研究する直接の動機となっています。
+
+---
+
+## 🇬🇧 English Summary
+
+### Overview & Key Modules
+- **RFID Ingestion Interface (`blueprints/api_rfid`, `simulate_hardware/`)**: Authenticated REST endpoint (`POST /api/rfid/ingest`) supporting item/SKU payload formats (`item_id;sku_id;qty` or logical SKU mapping) for hardware readers and simulation scripts.
+- **Inventory & Turnover Visualization**: Real-time multi-SKU inventory tracking and 1/7/30-day Top-10 turnover bar charts to analyze item access frequency.
+- **Full-Stack Operations & Deployment**: Built with **Python (Flask, SQLAlchemy, Flask-Migrate), Bootstrap 5, SQLite, Gunicorn, and Docker Compose**, featuring order/shipment aggregation, scheduled background jobs, and role-based access control.
+
+### Repository Map (Core Modules)
+```text
+moly_daigou/
+├── app.py / wsgi.py       # Application & Gunicorn entry points
+├── core/                  # Database models, extensions, and utilities
+├── blueprints/            # Modular routes: api_rfid, admin_bp, frontend, chat
+├── simulate_hardware/     # RFID hardware ingestion simulator & documentation
+├── services/              # Scheduled background jobs & notification services
+├── templates/ & static/   # Jinja2 templates & visualization frontend
+├── migrations/            # Alembic / Flask-Migrate database migrations
+└── Dockerfile / docker-compose.yml  # Reproducible containerized deployment
+```
+
+### Quick Start (Docker)
+```bash
+git clone https://github.com/moly1111/moly_daigou.git
+cd moly_daigou
+cp .env.example .env   # Configure SECRET_KEY, ADMIN_USERNAME, ADMIN_PASSWORD, RFID_API_KEY
+docker compose up -d --build
+docker compose exec moly_daigou flask db upgrade
+```
+Access the web interface at `http://localhost:5000` and the warehouse management dashboard at `http://localhost:5000/admin`.
+
+---
+
+<details>
+<summary><b>🇨🇳 中文详细文档（点击展开原版完整说明 / Click to expand full Chinese documentation）</b></summary>
 
 ## 功能概览
 
@@ -25,154 +85,16 @@
 - 仪表盘、基础设置、版本管理
 
 ### 其他
-- **聊天**：用户与管理员双向聊天（文字、图片、文件）；聊天附件改为鉴权访问（非公开静态直链）
+- **聊天**：用户与管理员双向聊天（文字、图片、文件）；聊天附件鉴权访问
 - **定时任务**：自动取消超时未付款订单、清理过期验证码
 - **RFID 入库 API**：`POST /api/rfid/ingest`，支持「商品id;规格id;数量」或「商品id;L:逻辑规格编号;数量」，用于硬件/模拟入库
 
 ## 技术栈
-
 Flask + SQLAlchemy + Flask-Login + Flask-Migrate + Bootstrap 5 + SQLite（默认）
 
-## 项目结构
-
-```
-moly_daigou/
-├── app.py                 # 应用入口
-├── wsgi.py                # Gunicorn 入口
-├── gunicorn.conf.py       # Gunicorn 配置
-├── core/                  # 核心：扩展、模型、工具
-├── blueprints/            # 路由：frontend, admin_bp, chat, api_rfid
-├── services/              # 邮件、定时任务
-├── templates/             # Jinja2 模板
-├── migrations/            # Flask-Migrate 迁移
-├── simulate_hardware/     # RFID 入库模拟脚本与说明
-├── deploy/                # 部署示例（如 nginx.conf.example）
-├── scripts/               # 可选脚本（如 deploy.sh）
-├── requirements.txt
-├── Dockerfile
-├── docker-compose.yml
-├── README.md
-└── DEPLOYMENT.md          # 部署与运维说明
-```
-
-## 快速开始
-
-### 方式一：Docker（推荐）
-
-```bash
-# 1. 克隆项目
-git clone https://github.com/yourusername/moly_daigou.git
-cd moly_daigou
-
-# 2. 配置环境变量
-cp .env.example .env
-# 编辑 .env，至少填写：SECRET_KEY、ADMIN_USERNAME、ADMIN_PASSWORD
-
-# 3. 构建并启动
-docker compose up -d --build
-
-# 4. 首次运行执行数据库迁移
-docker compose exec moly_daigou flask db upgrade
-```
-
-访问：前台 http://localhost:5000 ，后台 http://localhost:5000/admin
-
-数据与上传文件会持久化在 `./instance` 与 `./static/uploads`（见 docker-compose 卷挂载）。
-
-### 方式二：本地 Python
-
-```bash
-# 1. 虚拟环境
-python3 -m venv venv
-source venv/bin/activate   # Linux/macOS
-# 或 venv\Scripts\activate  # Windows
-
-# 2. 依赖
-pip install -r requirements.txt
-
-# 3. 环境变量（必填）
-cp .env.example .env
-# 编辑 .env：SECRET_KEY、ADMIN_USERNAME、ADMIN_PASSWORD
-
-# 4. 迁移
-flask db upgrade
-
-# 5. 启动
-python app.py
-```
-
-或使用项目启动脚本（会自动打开浏览器）：
-
-```bash
-# 默认端口 5000
-./start
-
-# 指定端口
-./start 8000
-```
-
 ## 环境变量
+在项目根目录创建 `.env`（参考 `.env.example`）：
+- 必填：`SECRET_KEY`、`ADMIN_USERNAME`、`ADMIN_PASSWORD`
+- 可选：`DATABASE_URL`、`RFID_API_KEY`（配置后启用 RFID API 鉴权）、`SMTP_*`、`TIMEZONE` 等
 
-在项目根目录创建 `.env`（参考 `.env.example`，内含完整注释）：
-
-| 变量 | 必填 | 说明 |
-|------|------|------|
-| `SECRET_KEY` | 是 | 会话加密密钥，生产环境务必使用随机长字符串 |
-| `ADMIN_USERNAME` | 是 | 管理员登录用户名 |
-| `ADMIN_PASSWORD` | 是 | 管理员登录密码（将做 hash 存储） |
-| `DATABASE_URL` | 否 | 数据库 URL，默认 `sqlite:///daigou.db` |
-| `FLASK_ENV` | 否 | 运行环境：`development` / `production` |
-| `FLASK_DEBUG` | 否 | 调试模式，开发时可设为 `True` |
-| `SMTP_SERVER` | 否 | SMTP 服务器地址 |
-| `SMTP_PORT` | 否 | SMTP 端口（465=SSL，587=TLS） |
-| `SENDER_EMAIL` | 否 | 发件人邮箱 |
-| `SENDER_PASSWORD` | 否 | 发件人邮箱授权码（非登录密码） |
-| `DEFAULT_RECEIVER_EMAIL` | 否 | 默认收件人（测试或系统通知） |
-| `MAX_CONTENT_LENGTH` | 否 | 上传大小限制（字节），默认约 50MB |
-| `UPLOAD_FOLDER` | 否 | 上传目录，默认 `static/uploads` |
-| `PRIVATE_UPLOAD_FOLDER` | 否 | 私有上传目录（聊天附件等），默认 `instance/private_uploads` |
-| `TIMEZONE` | 否 | 系统时区，默认 `Asia/Shanghai` |
-| `RFID_API_KEY` | 否 | RFID 入库 API 密钥，不配置则接口返回 401 |
-| `DATABASE_PASSWORD` | 否 | 数据库编辑模式密码，配置后在后台可双击修改数据 |
-
-说明：管理员仅允许 `ADMIN_USERNAME` 对应账号登录；RFID 接口鉴权使用 Header `X-API-Key` 或 query `api_key`。
-
-## 数据与目录
-
-- **数据库**：默认 `instance/daigou.db`（SQLite）
-- **公开上传**：`static/uploads/`（商品图、支付截图、封面、二维码等）
-- **私有上传**：`instance/private_uploads/`（聊天图片/文件，需登录且通过权限校验后访问）
-
-## 数据库迁移
-
-使用 Flask-Migrate（Alembic）：
-
-```bash
-flask db upgrade          # 应用迁移
-flask db migrate -m "说明" # 生成新迁移（改模型后）
-```
-
-Docker 下：`docker compose exec moly_daigou flask db upgrade`
-
-## 数据库文档
-
-- 详细结构文档：`docs/DATABASE_SCHEMA_DETAIL.md`
-- 简版结构说明：`docs/DATABASE_SCHEMA.md`
-
-## 仓储与 RFID 入库
-
-- **后台**：仓储可视化页可查看库存、销量趋势与柱状图；规格使用「逻辑编号」（按商品从 1 开始）。
-- **API**：`POST /api/rfid/ingest`，Body 示例 `{"data": "2;L:1;3"}` 表示商品 2 的规格 1 入库 3 件。详见 `simulate_hardware/README.md` 与接口注释。
-
-## 生产部署
-
-- **进程**：建议 Gunicorn（见 `wsgi.py`、`gunicorn.conf.py`），配合 Nginx 反向代理。
-- **定时任务**：生产环境通过环境变量 `RUN_SCHEDULER=1` 且单 worker 时在进程内执行；也可关闭后改用系统 cron。
-- **HTTPS**：生产务必使用 HTTPS；SECRET_KEY、管理员密码需强随机且不提交仓库。
-
-详见 **DEPLOYMENT.md**（含 Gunicorn、Nginx、systemd、Docker 说明）。
-
-## 版本与忽略
-
-- **Git**：建议忽略 `instance/`、`static/uploads/`、`.env`、`venv/`、`__pycache__`；保留 `.env.example` 作示例。
-- **License**：按项目约定。
+</details>
